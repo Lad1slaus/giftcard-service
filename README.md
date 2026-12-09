@@ -1,6 +1,10 @@
 # GiftCard Service
 
-Java 21 REST API для подарочных карт с тестовым балансом. Приложение использует Spring Boot, PostgreSQL, Flyway и Kafka. Интеграционные тесты запускают PostgreSQL и Kafka через Testcontainers.
+Java 21 REST API для подарочных карт. Два одновременных списания по 80 с карты на 100 дают один успешный ответ и остаток 20. Повтор с тем же ключом возвращает исходную операцию.
+
+Spring Boot, PostgreSQL, Flyway, Kafka и Testcontainers.
+
+[Запуск](#запуск) · [Запросы к API](#запросы) · [Доставка события](#kafka-и-transactional-outbox) · [Проверки](#тесты)
 
 ## Запуск
 
@@ -11,6 +15,8 @@ docker compose up --build -d
 ```
 
 API доступен на `http://localhost:8080` после запуска приложения и применения миграций Flyway. Команда `docker compose logs -f app` покажет состояние запуска. `docker compose down` останавливает сервис и сохраняет данные.
+
+Откройте [демо](http://localhost:8080/demo/index.html), чтобы выпустить карту вручную или проверить два сценария. Демо ходит в тот же API и показывает сохранённый журнал операций, HTTP-статусы и итоговый баланс.
 
 ## Запросы
 
@@ -50,6 +56,25 @@ PostgreSQL блокирует строку карты через `SELECT ... FOR
 `Idempotency-Key` обязателен для списания. Допустимы от 1 до 128 символов из `A–Z`, `a–z`, `0–9`, `.`, `_`, `:` и `-`. Ключ уникален в пределах карты и записывается при успешном списании. Повтор с тем же ключом и суммой возвращает исходные поля операции, включая остаток на момент списания. Новый ключ обозначает новое списание.
 
 ## Kafka и transactional outbox
+
+```mermaid
+sequenceDiagram
+    participant Client as Клиент
+    participant API as REST API
+    participant PG as PostgreSQL
+    participant Worker as Обработчик outbox
+    participant Kafka
+    Client->>API: Списать 80 с новым ключом
+    API->>PG: Одна транзакция: баланс, операция, CardRedeemed
+    PG-->>API: COMMIT
+    API-->>Client: HTTP 200, остаток 20
+    Worker->>PG: Прочитать ожидающее событие
+    Worker-xKafka: Брокер недоступен
+    Note over Worker,PG: published_at остаётся пустым
+    Worker->>Kafka: Повторная отправка CardRedeemed
+    Kafka-->>Worker: Подтверждение
+    Worker->>PG: Записать published_at
+```
 
 При списании одна транзакция PostgreSQL обновляет баланс, сохраняет операцию и добавляет событие `CardRedeemed` в таблицу `redemption_outbox`. Фоновый обработчик читает зафиксированные события через `FOR UPDATE SKIP LOCKED` и отправляет их в топик `giftcard.events`. Ключ сообщения — UUID карты. JSON содержит `eventId` (UUID операции), `type`, `schemaVersion`, `cardId`, `amount`, `balanceAfter` и `occurredAt`.
 
