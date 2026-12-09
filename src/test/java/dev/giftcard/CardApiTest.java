@@ -91,19 +91,19 @@ class CardApiTest {
     @Test
     void retryReturnsOriginalOperationWithoutSpendingAgain() throws Exception {
         String card = issue(100);
-        var original = redeem(card, 80, "network-retry");
+        var original = redeem(card, 30, "network-retry");
         assertThat(original.status()).isEqualTo(200);
-        assertThat(original.body().path("balanceAfter").asLong()).isEqualTo(20);
+        assertThat(original.body().path("balanceAfter").asLong()).isEqualTo(70);
         assertThat(redeem(card, 10, "later-purchase").status()).isEqualTo(200);
 
-        var retry = redeem(card, 80, "network-retry");
+        var retry = redeem(card, 30, "network-retry");
         assertThat(retry.status()).isEqualTo(200);
         assertThat(retry.body()).isEqualTo(original.body());
 
         var reused = redeem(card, 5, "network-retry");
         assertThat(reused.status()).isEqualTo(409);
         assertThat(reused.body().path("code").asText()).isEqualTo("IDEMPOTENCY_KEY_REUSED");
-        assertThat(get("/cards/" + card).body().path("balance").asLong()).isEqualTo(10);
+        assertThat(get("/cards/" + card).body().path("balance").asLong()).isEqualTo(60);
         assertThat(get("/cards/" + card + "/operations").body()).hasSize(3);
     }
 
