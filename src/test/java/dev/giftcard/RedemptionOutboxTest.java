@@ -34,7 +34,8 @@ class RedemptionOutboxTest {
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
     @Container
-    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.2");
+    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.2")
+            .withStartupAttempts(3);
 
     @DynamicPropertySource
     static void configureContainers(DynamicPropertyRegistry registry) {
