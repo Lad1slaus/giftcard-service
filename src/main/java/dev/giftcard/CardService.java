@@ -1,5 +1,6 @@
 package dev.giftcard;
 
+import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -24,9 +25,11 @@ class CardService {
     );
 
     private final JdbcClient jdbc;
+    private final RedemptionOutbox outbox;
 
-    CardService(JdbcClient jdbc) {
+    CardService(JdbcClient jdbc, RedemptionOutbox outbox) {
         this.jdbc = jdbc;
+        this.outbox = outbox;
     }
 
     @Transactional
@@ -66,7 +69,9 @@ class CardService {
 
         long remaining = balance - amount;
         jdbc.sql("UPDATE gift_card SET balance = ? WHERE id = ?").params(remaining, cardId).update();
-        return addOperation(cardId, "REDEEMED", amount, remaining, key);
+        var operation = addOperation(cardId, "REDEEMED", amount, remaining, key);
+        outbox.enqueue(cardId, operation);
+        return operation;
     }
 
     public List<Operation> history(UUID cardId, int limit, long offset) {
@@ -85,7 +90,7 @@ class CardService {
                 RETURNING id, type, amount, balance_after, occurred_at
                 """)
                 .param(UUID.randomUUID()).param(cardId).param(type).param(amount).param(remaining)
-                .param(key, java.sql.Types.VARCHAR)
+                .param(6, key, Types.VARCHAR)
                 .query(OPERATION_MAPPER).single();
     }
 

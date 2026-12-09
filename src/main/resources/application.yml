@@ -11,3 +11,20 @@ spring:
       accept-float-as-int: false
     mapper:
       allow-coercion-of-scalars: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        "[enable.idempotence]": true
+        "[max.block.ms]": 2000
+        "[request.timeout.ms]": 2000
+        "[delivery.timeout.ms]": 5000
+
+giftcard:
+  outbox:
+    enabled: ${OUTBOX_ENABLED:false}
+    topic: ${KAFKA_TOPIC:giftcard.events}
+    poll-delay: ${OUTBOX_POLL_DELAY:1s}

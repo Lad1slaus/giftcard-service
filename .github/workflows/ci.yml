@@ -16,9 +16,36 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn --batch-mode verify
+      - run: mvn --batch-mode --no-transfer-progress verify
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-results
           path: target/surefire-reports/
+      - name: Verify Docker Compose startup and automatic Kafka delivery
+        run: |
+          docker compose up --build -d
+          curl --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 --max-time 3 \
+            --output /dev/null http://localhost:8080/cards/00000000-0000-0000-0000-000000000000
+          docker compose stop kafka
+          card_id=$(curl -fsS -H 'Content-Type: application/json' -d '{"amount":100}' \
+            http://localhost:8080/cards | jq -er '.id')
+          operation_id=$(curl -fsS -H 'Content-Type: application/json' -H 'Idempotency-Key: compose-smoke' \
+            -d '{"amount":80}' "http://localhost:8080/cards/$card_id/redemptions" \
+            | jq -er 'select(.balanceAfter == 20) | .id')
+          docker compose start kafka
+          for attempt in {1..30}; do
+            published=$(docker compose exec -T postgres psql -U giftcard -d giftcard -tA \
+              -c "SELECT published_at IS NOT NULL FROM redemption_outbox WHERE event_id = '$operation_id'")
+            if [[ "$published" == t ]]; then
+              break
+            fi
+            sleep 2
+          done
+          [[ "$published" == t ]]
+          docker compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
+            --bootstrap-server kafka:9092 --topic giftcard.events --from-beginning --max-messages 1 --timeout-ms 10000 \
+            | jq -e --arg id "$operation_id" 'select(.eventId == $id and .type == "CardRedeemed")'
+      - name: Show Compose logs on failure
+        if: failure()
+        run: docker compose logs --no-color
