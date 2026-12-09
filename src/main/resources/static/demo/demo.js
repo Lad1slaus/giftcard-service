@@ -62,17 +62,21 @@ async function run(action) {
 
 function operationRow(operation) {
   const row = document.createElement("li");
-  const label = document.createElement("span");
+  const details = document.createElement("details");
+  const label = document.createElement("summary");
+  const id = document.createElement("code");
   const amount = document.createElement("strong");
   const time = document.createElement("time");
   const remaining = document.createElement("small");
   const issued = operation.type === "ISSUED";
   label.textContent = issued ? "Выпуск карты" : "Списание";
+  id.textContent = operation.id;
   amount.textContent = `${issued ? "+" : "−"}${amounts.format(operation.amount)}`;
   time.dateTime = operation.occurredAt;
   time.textContent = dates.format(new Date(operation.occurredAt));
   remaining.textContent = `Остаток ${amounts.format(operation.balanceAfter)}`;
-  row.append(label, amount, time, remaining);
+  details.append(label, id);
+  row.append(details, amount, time, remaining);
   return row;
 }
 

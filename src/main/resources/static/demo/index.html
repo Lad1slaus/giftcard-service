@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eef1f6">
+  <meta name="theme-color" content="#f5f6f2">
   <title>GiftCard Service — демо</title>
   <link rel="stylesheet" href="./demo.css">
   <script type="module" src="./demo.js"></script>
@@ -11,22 +11,28 @@
 <body>
   <main class="page">
     <header class="masthead">
-      <div>
-        <h1>GiftCard Service</h1>
-        <p>Выпуск и списание подарочных карт с тестовым балансом.</p>
-      </div>
+      <h1>GiftCard Service</h1>
       <a href="https://github.com/Lad1slaus/giftcard-service#readme">README на GitHub</a>
     </header>
 
+    <section class="scenarios" aria-labelledby="scenarios-heading">
+      <div class="scenario-intro">
+        <h2 id="scenarios-heading">Проверить на новой карте</h2>
+        <p>Оба сценария начинают с тестового баланса 100.</p>
+      </div>
+      <div class="scenario-actions">
+        <button type="button" id="concurrent" class="secondary">Два списания по 80</button>
+        <button type="button" id="replay" class="secondary">Повторить запрос на 30</button>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+
     <div class="workbench">
       <section class="desk" aria-labelledby="card-heading">
+        <h2 id="card-heading">Тестовая карта</h2>
         <div class="gift-card">
-          <div class="card-heading">
-            <h2 id="card-heading">Подарочная карта</h2>
-            <span class="punch" aria-hidden="true"></span>
-          </div>
           <div class="balance">
-            <span>Доступно</span>
+            <span>Текущий баланс</span>
             <output id="balance" aria-label="Баланс карты">—</output>
           </div>
           <p id="card-id" class="card-id">Сначала выпустите карту</p>
@@ -59,18 +65,6 @@
       </section>
     </div>
 
-    <section class="scenarios" aria-labelledby="scenarios-heading">
-      <div>
-        <h2 id="scenarios-heading">Проверить на новой карте</h2>
-        <p>Каждый сценарий выпускает карту на 100 единиц и показывает ответы API.</p>
-      </div>
-      <div class="scenario-actions">
-        <button type="button" id="concurrent" class="secondary">Два списания по 80</button>
-        <button type="button" id="replay" class="secondary">Повторить запрос на 30</button>
-      </div>
-    </section>
-
-    <p id="status" role="status" aria-live="polite"></p>
   </main>
 </body>
 </html>

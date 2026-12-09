@@ -21,6 +21,10 @@ async function main() {
     assert.equal((await desktop.goto(url)).status(), 200);
     await desktop.getByRole("button", { name: "Два списания по 80" }).click();
     await expectState(desktop, "Прошло одно списание", "20", 2);
+    const debit = desktop.locator("#history li").first();
+    await debit.locator("summary").click();
+    assert.equal(await debit.locator("code").isVisible(), true);
+    assert.match(await debit.locator("code").textContent(), /^[0-9a-f-]{36}$/);
     await desktop.screenshot({ path: `${screenshots}/desktop.png`, fullPage: true });
 
     await desktop.getByRole("button", { name: "Повторить запрос на 30" }).click();
